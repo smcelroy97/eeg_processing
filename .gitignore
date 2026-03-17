@@ -1,0 +1,6 @@
+ASZED-153
+__pycache__/
+.DS_Store
+.idea/
+*.mat
+*.edf

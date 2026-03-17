@@ -1,28 +1,24 @@
 import mne
 import numpy as np
 import matplotlib.pyplot as plt
+import re
 
-fname = ('ASZED-153/ASZED/version_1.1/node_1/subset_1/subject_10/1/Phase 4.edf')
+fname = ('dataverse_files/h10.edf')
 raw = mne.io.read_raw_edf(fname, preload=True)
-epochs = mne.Epochs(raw)
 
-plt.figure()
-sampling_freq = raw.info["sfreq"]
-start_stop_seconds = np.array([5, 40])
-start_sample, stop_sample = (start_stop_seconds * sampling_freq).astype(int)
-channel_index = 18
-raw_selection = raw[channel_index, start_sample:stop_sample]
-x = raw_selection[1]
-y = raw_selection[0].T
-plt.plot(x, y)
-plt.show()
+raw.set_montage('standard_1020')
+raw_cp = raw.copy()
 
-plt.figure()
-channel_names = ['Cz[19]', 'Pz[18]']
-two_meg_chans = raw[channel_names, start_sample:stop_sample]
-y_offset = np.array([5.25e-4, 0])  # just enough to separate the channel traces
-x = two_meg_chans[1]
-y = two_meg_chans[0].T + y_offset
-lines = plt.plot(x, y)
-plt.legend(lines, channel_names)
-plt.show()
+notch = raw_cp.notch_filter(freqs=[50])
+notch_cp = notch.copy()
+
+filt = notch_cp.filter(h_freq=50, l_freq=1)
+
+epochs = mne.make_fixed_length_epochs(raw, duration=10.0, overlap=1.0)
+
+# Compute time-frequency representation using Morlet wavelets
+frequencies = np.arange(1, 50, 2)  # 1-50 Hz
+power = mne.time_frequency.tfr_morlet(epochs, freqs=frequencies, n_cycles=2, return_itc=False)
+
+# Plot the time-frequency representation (spectrogram-like)
+power.plot(picks='eeg', baseline=(None, 0), mode='logratio', title='Spectrogram')
